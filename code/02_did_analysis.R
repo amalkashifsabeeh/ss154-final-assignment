@@ -160,6 +160,35 @@ antic_model <- att_gt(
 antic <- aggte(antic_model, type = "simple")   # overall effect with one year of anticipation
 summary(antic)
 
+# Event study for the anticipation model. Now the reference year is event time -2,
+# so the partly treated year (-1) is no longer the baseline. I only show 5 years
+# before and after, because outside that window only a few cohorts contribute.
+antic_dynamic <- aggte(antic_model, type = "dynamic", min_e = -5, max_e = 5)
+antic_results <- data.frame(event_time = antic_dynamic$egt, att = antic_dynamic$att.egt,
+                            se = antic_dynamic$se.egt) %>%
+  mutate(lower_ci = att - 1.96 * se, upper_ci = att + 1.96 * se,
+         period = case_when(event_time <= -2 ~ "Before legalization",
+                            event_time == -1 ~ "Anticipation year",
+                            TRUE ~ "After legalization"))
+print(antic_results, digits = 3)
+
+p_event_antic <- ggplot(antic_results, aes(x = event_time, y = att, color = period)) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  geom_vline(xintercept = -0.5, linetype = "dotted", color = "grey50") +
+  geom_errorbar(aes(ymin = lower_ci, ymax = upper_ci), width = 0.2, na.rm = TRUE) +
+  geom_point(size = 2.5) +
+  scale_x_continuous(breaks = -5:5) +
+  scale_color_manual(values = c("Before legalization" = "grey40",
+                                "Anticipation year" = "darkorange",
+                                "After legalization" = "steelblue")) +
+  labs(title = "Event study allowing one year of anticipation",
+       x = "Years since legalization (0 = first treated year)",
+       y = "ATT (deaths per billion VMT)", color = NULL,
+       caption = "Callaway and Sant'Anna estimates relative to event time -2. Bars: pointwise 95% CIs.\nEvent time -1 is partly treated for 9 states because of the July 1 rule.") +
+  theme_minimal() + theme(legend.position = "bottom")
+print(p_event_antic)
+ggsave("output/fig_event_study_anticipation.png", p_event_antic, width = 9, height = 5, dpi = 300)
+
 # =====================================================
 # 5. Effects by adoption cohort
 # =====================================================
