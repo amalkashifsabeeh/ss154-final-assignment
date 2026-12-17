@@ -234,9 +234,9 @@ p_cohort <- ggplot(cohort_results, aes(x = label, y = att)) +
   geom_text(data = filter(cohort_results, cut_off),
             aes(label = sprintf("CI: %.1f to %.1f", lower_ci, upper_ci)),
             y = y_limits[2] - 0.15, hjust = -0.1, size = 3, color = "grey30") +
-  # I label the overall line in the gap after the 2017 cohort, where it doesn't cover any points.
-  annotate("text", x = 3.15, y = overall_att + 0.18, label = sprintf("Overall ATT = %.2f", overall_att),
-           color = "#D55E00", hjust = 0, size = 3.5) +
+  # I label the overall line on the far left, under the line, where no points or bars are in the way.
+  annotate("text", x = 0.55, y = overall_att - 0.1, label = sprintf("Overall ATT\n= %.2f", overall_att),
+           color = "#D55E00", hjust = 0, vjust = 1, size = 3.3, lineheight = 0.9) +
   scale_color_manual(values = c("95% CI excludes zero" = "#0072B2", "95% CI includes zero" = "grey55")) +
   scale_fill_manual(values = c("95% CI excludes zero" = "#0072B2", "95% CI includes zero" = "white")) +
   scale_x_discrete(limits = levels(cohort_results$label)) +  # keep the cohorts in year order
