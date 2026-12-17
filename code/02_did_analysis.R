@@ -201,17 +201,54 @@ cohort_results <- data.frame(cohort = group_effects$egt, att = group_effects$att
          n_states = sapply(cohort, function(g) n_distinct(data$state[data$first_treated == g])))
 print(cohort_results, digits = 3)
 
-# Bigger points mean more states in that cohort.
-p_cohort <- ggplot(cohort_results, aes(x = factor(cohort), y = att)) +
-  geom_hline(yintercept = 0, linetype = "dashed") +
-  geom_errorbar(aes(ymin = lower_ci, ymax = upper_ci), width = 0.15, color = "steelblue") +
-  geom_point(aes(size = n_states), color = "steelblue") +
-  labs(title = "Treatment effects by adoption cohort", x = "First treated year",
-       y = "ATT (deaths per billion VMT)", size = "States in cohort",
-       caption = "Bars: pointwise 95% confidence intervals.") +
-  theme_minimal()
+# I mark which cohorts have a confidence interval that excludes zero,
+# and put the number of states under each year so the reader sees how much data is behind each point.
+overall_att <- overall$overall.att   # the main overall estimate from earlier in this script
+y_limits <- c(-3, 3.5) # I cut the axis here so the 2015 interval doesn't squash the other cohorts
+
+cohort_results <- cohort_results %>%
+  mutate(significant = if_else(lower_ci > 0 | upper_ci < 0, "95% CI excludes zero", "95% CI includes zero"),
+         label = factor(paste0(cohort, "\nn = ", n_states)),
+         cut_off = lower_ci < y_limits[1] | upper_ci > y_limits[2])
+
+p_cohort <- ggplot(cohort_results, aes(x = label, y = att)) +
+  geom_hline(yintercept = 0, color = "grey40") +
+  geom_hline(yintercept = overall_att, linetype = "dashed", color = "#D55E00") +
+  geom_errorbar(data = filter(cohort_results, !cut_off),
+                aes(ymin = lower_ci, ymax = upper_ci, color = significant), width = 0.15, linewidth = 0.6) +
+  # Intervals that run past the axis get no end caps, so they don't look like they stop there.
+  geom_linerange(data = filter(cohort_results, cut_off),
+                 aes(ymin = pmax(lower_ci, y_limits[1]), ymax = pmin(upper_ci, y_limits[2]),
+                     color = significant), linewidth = 0.6, show.legend = FALSE) +
+  geom_point(aes(color = significant, fill = significant), shape = 21, size = 3, stroke = 1) +
+  # I draw arrows at the ends that run past the axis limits.
+  geom_segment(data = filter(cohort_results, upper_ci > y_limits[2]),
+               aes(xend = label),
+               y = y_limits[2] - 0.3, yend = y_limits[2], color = "grey55",
+               arrow = arrow(length = unit(0.12, "cm"))) +
+  geom_segment(data = filter(cohort_results, lower_ci < y_limits[1]),
+               aes(xend = label),
+               y = y_limits[1] + 0.3, yend = y_limits[1], color = "grey55",
+               arrow = arrow(length = unit(0.12, "cm"))) +
+  # For intervals I cut off, I write the full interval next to the bar.
+  geom_text(data = filter(cohort_results, cut_off),
+            aes(label = sprintf("CI: %.1f to %.1f", lower_ci, upper_ci)),
+            y = y_limits[2] - 0.15, hjust = -0.1, size = 3, color = "grey30") +
+  # I label the overall line in the gap after the 2017 cohort, where it doesn't cover any points.
+  annotate("text", x = 3.15, y = overall_att + 0.18, label = sprintf("Overall ATT = %.2f", overall_att),
+           color = "#D55E00", hjust = 0, size = 3.5) +
+  scale_color_manual(values = c("95% CI excludes zero" = "#0072B2", "95% CI includes zero" = "grey55")) +
+  scale_fill_manual(values = c("95% CI excludes zero" = "#0072B2", "95% CI includes zero" = "white")) +
+  scale_x_discrete(limits = levels(cohort_results$label)) +  # keep the cohorts in year order
+  scale_y_continuous(breaks = -3:3) +
+  coord_cartesian(ylim = y_limits) +
+  labs(x = "First treated year (n = states in cohort)",
+       y = "ATT (deaths per billion VMT)", color = NULL, fill = NULL) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "bottom", panel.grid.major.x = element_blank(),
+        panel.grid.minor = element_blank())
 print(p_cohort)
-ggsave("output/fig_cohort_effects.png", p_cohort, width = 8, height = 5, dpi = 300)
+ggsave("output/fig_cohort_effects.png", p_cohort, width = 8, height = 5, dpi = 300, bg = "white")
 
 # =====================================================
 # 6. Robustness
