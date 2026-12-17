@@ -59,6 +59,3 @@ and random reshuffles, so each script sets a random seed. Running the code again
 The same data is also in this Google Sheet:
 https://docs.google.com/spreadsheets/d/1bBATqFHkUk8XbRB7GmyldQooGFkDQjOm6V8Li7pVHcc/edit?usp=sharing
 
-## Authors
-
-[Names in alphabetical order]
